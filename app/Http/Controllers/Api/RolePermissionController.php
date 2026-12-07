@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+class RolePermissionController extends Controller
+{
+    // ── Format role for clean response ─────────────────────────
+    private function formatRole(Role $role): array
+    {
+        return [
+            'id'          => $role->id,
+            'name'        => $role->name,
+            'permissions' => $role->permissions->pluck('name'),
+            'created_at'  => $role->created_at?->toIso8601String(),
+        ];
+    }
+
+    // ── ROLES ──────────────────────────────────────────────────
+
+    public function indexRoles(): JsonResponse
+    {
+        $roles = Role::with('permissions:id,name')->get();
+
+        return response()->json($roles->map(fn ($r) => $this->formatRole($r)));
+    }
+
+    public function storeRole(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name'          => ['required', 'string', 'unique:roles,name'],
+            'permissions'   => ['nullable', 'array'],
+            'permissions.*' => ['string', 'exists:permissions,name'],
+        ]);
+
+        $role = Role::create(['name' => $data['name'], 'guard_name' => 'web']);
+
+        if (! empty($data['permissions'])) {
+            $role->givePermissionTo($data['permissions']);
+        }
+
+        ActivityLog::log('role_created', "Role '{$role->name}' created");
+
+        return response()->json([
+            'message' => 'Role created.',
+            'role'    => $this->formatRole($role->load('permissions:id,name')),
+        ], 201);
+    }
+
+    public function updateRole(Request $request, Role $role): JsonResponse
+    {
+        $data = $request->validate([
+            'name'          => ['sometimes', 'string', 'unique:roles,name,' . $role->id],
+            'permissions'   => ['nullable', 'array'],
+            'permissions.*' => ['string', 'exists:permissions,name'],
+        ]);
+
+        if (isset($data['name'])) {
+            $role->update(['name' => $data['name']]);
+        }
+
+        if (array_key_exists('permissions', $data)) {
+            $role->syncPermissions($data['permissions'] ?? []);
+        }
+
+        ActivityLog::log('role_updated', "Role '{$role->name}' updated");
+
+        return response()->json([
+            'message' => 'Role updated.',
+            'role'    => $this->formatRole($role->fresh()->load('permissions:id,name')),
+        ]);
+    }
+
+    public function destroyRole(Role $role): JsonResponse
+    {
+        ActivityLog::log('role_deleted', "Role '{$role->name}' deleted");
+        $role->delete();
+
+        return response()->json(['message' => 'Role deleted.']);
+    }
+
+    // ── PERMISSIONS ────────────────────────────────────────────
+
+    public function indexPermissions(): JsonResponse
+    {
+        return response()->json(Permission::all(['id', 'name']));
+    }
+
+    public function storePermission(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'unique:permissions,name'],
+        ]);
+
+        $permission = Permission::create(['name' => $data['name'], 'guard_name' => 'web']);
+
+        ActivityLog::log('permission_created', "Permission '{$permission->name}' created");
+
+        return response()->json(['message' => 'Permission created.', 'permission' => $permission], 201);
+    }
+
+    public function destroyPermission(Permission $permission): JsonResponse
+    {
+        ActivityLog::log('permission_deleted', "Permission '{$permission->name}' deleted");
+        $permission->delete();
+
+        return response()->json(['message' => 'Permission deleted.']);
+    }
+
+    // ── USER ROLE ASSIGNMENT ───────────────────────────────────
+
+    public function assignRole(Request $request, User $user): JsonResponse
+    {
+        $data = $request->validate([
+            'roles'   => ['required', 'array'],
+            'roles.*' => ['string', 'exists:roles,name'],
+        ]);
+
+        $user->syncRoles($data['roles']);
+
+        ActivityLog::logModel('roles_assigned', $user, "Roles synced for user {$user->email}: " . implode(', ', $data['roles']));
+
+        return response()->json([
+            'message' => 'Roles assigned.',
+            'user'    => $user->fresh()->only(['id', 'name', 'email']),
+            'roles'   => $user->fresh()->getRoleNames(),
+        ]);
+    }
+
+    public function assignPermission(Request $request, User $user): JsonResponse
+    {
+        $data = $request->validate([
+            'permissions'   => ['required', 'array'],
+            'permissions.*' => ['string', 'exists:permissions,name'],
+        ]);
+
+        $user->syncPermissions($data['permissions']);
+
+        ActivityLog::logModel('permissions_assigned', $user, "Direct permissions synced for user {$user->email}");
+
+        return response()->json([
+            'message'     => 'Permissions assigned.',
+            'permissions' => $user->fresh()->getDirectPermissions()->pluck('name'),
+        ]);
+    }
+}
