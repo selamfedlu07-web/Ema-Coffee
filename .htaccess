@@ -1,0 +1,13 @@
+<IfModule mod_negotiation.c>
+    Options -MultiViews -Indexes
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct access to hidden files and directories (e.g. .env, .git)
+    RewriteRule ^\. - [F,L]
+
+    # Forward requests to public/ without an HTTP redirect (preserves CORS preflight)
+    RewriteRule ^((?!public/).*)$ public/$1 [L,NC]
+</IfModule>
