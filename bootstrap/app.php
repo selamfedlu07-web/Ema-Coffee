@@ -19,11 +19,14 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'superadmin'       => EnsureUserIsSuperAdmin::class,
-            'role'             => RoleMiddleware::class,
-            'permission'       => PermissionMiddleware::class,
+            'superadmin'         => EnsureUserIsSuperAdmin::class,
+            'role'               => RoleMiddleware::class,
+            'permission'         => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
         ]);
+
+        // Handle CORS for API routes
+        $middleware->prepend(\Illuminate\Http\Middleware\HandleCors::class);
 
         $middleware->api(append: [
             \App\Http\Middleware\LogActivity::class,
