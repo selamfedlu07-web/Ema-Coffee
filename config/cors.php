@@ -12,9 +12,9 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => explode(',', env('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://localhost:5174')),
+    'allowed_origins' => explode(',', env('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176')),
 
-    'allowed_origins_patterns' => [],
+    'allowed_origins_patterns' => ['#^https://.*#'],
 
     'allowed_headers' => ['*'],
 
