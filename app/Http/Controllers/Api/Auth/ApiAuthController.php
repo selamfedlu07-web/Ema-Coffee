@@ -90,7 +90,7 @@ class ApiAuthController extends Controller
 
         ActivityLog::log('forgot_password', 'Password reset link requested for: ' . $request->email);
 
-        return response()->json(['message' => __($status)]);
+        return response()->json(['message' => 'Password reset link sent to your email.']);
     }
 
     // ── POST /api/reset-password ───────────────────────────────
