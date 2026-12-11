@@ -30,10 +30,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/change-password', [ApiAuthController::class, 'changePassword']);
 
     // ── Coffee Samples ─────────────────────────────────────────
-    Route::apiResource('coffee-samples', CoffeeSampleController::class);
     Route::get('/coffee-samples/archived', [CoffeeSampleController::class, 'archived']);
     Route::post('/coffee-samples/{id}/restore', [CoffeeSampleController::class, 'restore']);
     Route::delete('/coffee-samples/{id}/force', [CoffeeSampleController::class, 'forceDelete']);
+    Route::apiResource('coffee-samples', CoffeeSampleController::class);
 
     // ── Coffee Gradings ────────────────────────────────────────
     Route::get('/coffee-gradings/summary', [CoffeeGradingController::class, 'summary']);
