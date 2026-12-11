@@ -76,7 +76,42 @@ class CoffeeGradingController extends Controller
         ActivityLog::logModel('grading_deleted', $coffeeGrading, "Grading #{$coffeeGrading->id} deleted");
         $coffeeGrading->delete();
 
-        return response()->json(['message' => 'Grading deleted.']);
+        return response()->json(['message' => 'Grading archived.']);
+    }
+
+    // ── GET /api/coffee-gradings/archived ─────────────────────
+
+    public function archived(): JsonResponse
+    {
+        $gradings = CoffeeGrading::onlyTrashed()
+            ->with(['sample:id,sample_code,origin', 'grader:id,name'])
+            ->latest('deleted_at')
+            ->paginate(15);
+
+        return response()->json($gradings);
+    }
+
+    // ── POST /api/coffee-gradings/{id}/restore ────────────────
+
+    public function restore(int $id): JsonResponse
+    {
+        $grading = CoffeeGrading::onlyTrashed()->findOrFail($id);
+        $grading->restore();
+
+        ActivityLog::logModel('grading_restored', $grading, "Grading #{$grading->id} restored");
+
+        return response()->json(['message' => 'Grading restored.', 'grading' => $grading]);
+    }
+
+    // ── DELETE /api/coffee-gradings/{id}/force ────────────────
+
+    public function forceDelete(int $id): JsonResponse
+    {
+        $grading = CoffeeGrading::onlyTrashed()->findOrFail($id);
+        ActivityLog::logModel('grading_force_deleted', $grading, "Grading #{$grading->id} permanently deleted");
+        $grading->forceDelete();
+
+        return response()->json(['message' => 'Grading permanently deleted.']);
     }
 
     // ── GET /api/coffee-gradings/summary ──────────────────────

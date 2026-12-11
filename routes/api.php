@@ -31,9 +31,15 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     // ── Coffee Samples ─────────────────────────────────────────
     Route::apiResource('coffee-samples', CoffeeSampleController::class);
+    Route::get('/coffee-samples/archived', [CoffeeSampleController::class, 'archived']);
+    Route::post('/coffee-samples/{id}/restore', [CoffeeSampleController::class, 'restore']);
+    Route::delete('/coffee-samples/{id}/force', [CoffeeSampleController::class, 'forceDelete']);
 
     // ── Coffee Gradings ────────────────────────────────────────
     Route::get('/coffee-gradings/summary', [CoffeeGradingController::class, 'summary']);
+    Route::get('/coffee-gradings/archived', [CoffeeGradingController::class, 'archived']);
+    Route::post('/coffee-gradings/{id}/restore', [CoffeeGradingController::class, 'restore']);
+    Route::delete('/coffee-gradings/{id}/force', [CoffeeGradingController::class, 'forceDelete']);
     Route::apiResource('coffee-gradings', CoffeeGradingController::class)->except(['update']);
 
     // ── Activity Logs ──────────────────────────────────────────

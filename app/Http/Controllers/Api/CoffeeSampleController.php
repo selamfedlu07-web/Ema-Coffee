@@ -87,6 +87,41 @@ class CoffeeSampleController extends Controller
         ActivityLog::logModel('deleted', $coffeeSample, "Coffee sample {$coffeeSample->sample_code} deleted");
         $coffeeSample->delete();
 
-        return response()->json(['message' => 'Coffee sample deleted.']);
+        return response()->json(['message' => 'Coffee sample archived.']);
+    }
+
+    // ── GET /api/coffee-samples/archived ──────────────────────
+
+    public function archived(): JsonResponse
+    {
+        $samples = CoffeeSample::onlyTrashed()
+            ->with(['creator:id,name,email'])
+            ->latest('deleted_at')
+            ->paginate(15);
+
+        return response()->json($samples);
+    }
+
+    // ── POST /api/coffee-samples/{id}/restore ─────────────────
+
+    public function restore(int $id): JsonResponse
+    {
+        $sample = CoffeeSample::onlyTrashed()->findOrFail($id);
+        $sample->restore();
+
+        ActivityLog::logModel('restored', $sample, "Coffee sample {$sample->sample_code} restored");
+
+        return response()->json(['message' => 'Coffee sample restored.', 'sample' => $sample]);
+    }
+
+    // ── DELETE /api/coffee-samples/{id}/force ─────────────────
+
+    public function forceDelete(int $id): JsonResponse
+    {
+        $sample = CoffeeSample::onlyTrashed()->findOrFail($id);
+        ActivityLog::logModel('force_deleted', $sample, "Coffee sample {$sample->sample_code} permanently deleted");
+        $sample->forceDelete();
+
+        return response()->json(['message' => 'Coffee sample permanently deleted.']);
     }
 }
