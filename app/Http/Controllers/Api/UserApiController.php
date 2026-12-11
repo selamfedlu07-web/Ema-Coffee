@@ -116,6 +116,43 @@ class UserApiController extends Controller
         ActivityLog::logModel('user_deleted', $user, "User {$user->email} deleted by admin");
         $user->delete();
 
-        return response()->json(['message' => 'User deleted.']);
+        return response()->json(['message' => 'User archived.']);
+    }
+
+    // ── GET /api/users/archived ────────────────────────────────
+    public function archived(): JsonResponse
+    {
+        $users = User::onlyTrashed()
+            ->with('roles')
+            ->latest('deleted_at')
+            ->paginate(15);
+
+        $users->getCollection()->transform(fn ($u) => $this->formatUser($u));
+
+        return response()->json($users);
+    }
+
+    // ── POST /api/users/{id}/restore ───────────────────────────
+    public function restore(int $id): JsonResponse
+    {
+        $user = User::onlyTrashed()->findOrFail($id);
+        $user->restore();
+
+        ActivityLog::logModel('user_restored', $user, "User {$user->email} restored by admin");
+
+        return response()->json([
+            'message' => 'User restored.',
+            'user'    => $this->formatUser($user->fresh()->load('roles')),
+        ]);
+    }
+
+    // ── DELETE /api/users/{id}/force ───────────────────────────
+    public function forceDelete(int $id): JsonResponse
+    {
+        $user = User::onlyTrashed()->findOrFail($id);
+        ActivityLog::logModel('user_force_deleted', $user, "User {$user->email} permanently deleted by admin");
+        $user->forceDelete();
+
+        return response()->json(['message' => 'User permanently deleted.']);
     }
 }

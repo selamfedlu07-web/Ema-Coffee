@@ -86,6 +86,38 @@ class RolePermissionController extends Controller
         return response()->json(['message' => 'Role deleted.']);
     }
 
+    // ── GET /api/roles/archived ────────────────────────────────
+    public function archivedRoles(): JsonResponse
+    {
+        $roles = Role::onlyTrashed()->with('permissions:id,name')->latest('deleted_at')->get();
+
+        return response()->json($roles->map(fn ($r) => $this->formatRole($r)));
+    }
+
+    // ── POST /api/roles/{id}/restore ───────────────────────────
+    public function restoreRole(int $id): JsonResponse
+    {
+        $role = Role::onlyTrashed()->findOrFail($id);
+        $role->restore();
+
+        ActivityLog::log('role_restored', "Role '{$role->name}' restored");
+
+        return response()->json([
+            'message' => 'Role restored.',
+            'role'    => $this->formatRole($role->fresh()->load('permissions:id,name')),
+        ]);
+    }
+
+    // ── DELETE /api/roles/{id}/force ───────────────────────────
+    public function forceDeleteRole(int $id): JsonResponse
+    {
+        $role = Role::onlyTrashed()->findOrFail($id);
+        ActivityLog::log('role_force_deleted', "Role '{$role->name}' permanently deleted");
+        $role->forceDelete();
+
+        return response()->json(['message' => 'Role permanently deleted.']);
+    }
+
     // ── PERMISSIONS ────────────────────────────────────────────
 
     public function indexPermissions(): JsonResponse

@@ -54,10 +54,16 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::middleware(['role:superadmin|admin'])->group(function () {
 
         // ── User Management ────────────────────────────────────
+        Route::get('/users/archived', [UserApiController::class, 'archived']);
+        Route::post('/users/{id}/restore', [UserApiController::class, 'restore']);
+        Route::delete('/users/{id}/force', [UserApiController::class, 'forceDelete']);
         Route::apiResource('users', UserApiController::class);
 
         // ── Roles & Permissions ────────────────────────────────
         Route::prefix('roles')->group(function () {
+            Route::get('/archived', [RolePermissionController::class, 'archivedRoles']);
+            Route::post('/{id}/restore', [RolePermissionController::class, 'restoreRole']);
+            Route::delete('/{id}/force', [RolePermissionController::class, 'forceDeleteRole']);
             Route::get('/', [RolePermissionController::class, 'indexRoles']);
             Route::post('/', [RolePermissionController::class, 'storeRole']);
             Route::put('/{role}', [RolePermissionController::class, 'updateRole']);
