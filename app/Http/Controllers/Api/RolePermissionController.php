@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Permission;
+use App\Models\Permission;
 
 class RolePermissionController extends Controller
 {
@@ -140,10 +140,39 @@ class RolePermissionController extends Controller
 
     public function destroyPermission(Permission $permission): JsonResponse
     {
-        ActivityLog::log('permission_deleted', "Permission '{$permission->name}' deleted");
+        ActivityLog::log('permission_deleted', "Permission '{$permission->name}' archived");
         $permission->delete();
 
-        return response()->json(['message' => 'Permission deleted.']);
+        return response()->json(['message' => 'Permission archived.']);
+    }
+
+    // ── GET /api/permissions/archived ─────────────────────────
+    public function archivedPermissions(): JsonResponse
+    {
+        $permissions = Permission::onlyTrashed()->latest('deleted_at')->get(['id', 'name', 'deleted_at']);
+
+        return response()->json($permissions);
+    }
+
+    // ── POST /api/permissions/{id}/restore ────────────────────
+    public function restorePermission(int $id): JsonResponse
+    {
+        $permission = Permission::onlyTrashed()->findOrFail($id);
+        $permission->restore();
+
+        ActivityLog::log('permission_restored', "Permission '{$permission->name}' restored");
+
+        return response()->json(['message' => 'Permission restored.', 'permission' => $permission]);
+    }
+
+    // ── DELETE /api/permissions/{id}/force ────────────────────
+    public function forceDeletePermission(int $id): JsonResponse
+    {
+        $permission = Permission::onlyTrashed()->findOrFail($id);
+        ActivityLog::log('permission_force_deleted', "Permission '{$permission->name}' permanently deleted");
+        $permission->forceDelete();
+
+        return response()->json(['message' => 'Permission permanently deleted.']);
     }
 
     // ── USER ROLE ASSIGNMENT ───────────────────────────────────

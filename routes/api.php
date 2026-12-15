@@ -71,6 +71,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
         });
 
         Route::prefix('permissions')->group(function () {
+            Route::get('/archived', [RolePermissionController::class, 'archivedPermissions']);
+            Route::post('/{id}/restore', [RolePermissionController::class, 'restorePermission']);
+            Route::delete('/{id}/force', [RolePermissionController::class, 'forceDeletePermission']);
             Route::get('/', [RolePermissionController::class, 'indexPermissions']);
             Route::post('/', [RolePermissionController::class, 'storePermission']);
             Route::delete('/{permission}', [RolePermissionController::class, 'destroyPermission']);
